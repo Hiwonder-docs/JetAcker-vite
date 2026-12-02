@@ -1,4 +1,4 @@
-import { mkdir, rm, cp, readdir, readFile, writeFile, unlink } from 'fs/promises'
+import { mkdir, rm, cp, readdir, readFile, writeFile, unlink, access } from 'fs/promises'
 import { fileURLToPath } from 'url'
 import { dirname, join, extname, basename } from 'path'
 import { setTimeout as delay } from 'timers/promises'
@@ -27,6 +27,19 @@ await cp(
 )
 
 await convertRasterImagesToWebp(targetDir)
+
+// Keep the existing legacy URL in sync with the corresponding canonical version.
+if (projectName === 'JetAcker') {
+  const legacyDir = join(repositoryRoot, 'projects', 'jetacker-orin-nano', 'en', version)
+  try {
+    await access(legacyDir)
+    await rm(legacyDir, { recursive: true, force: true })
+    await cp(targetDir, legacyDir, { recursive: true })
+    console.log('Updated existing legacy publication:', legacyDir)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+  }
+}
 
 console.log('Staged files to:', targetDir)
 
